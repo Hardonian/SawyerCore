@@ -1,7 +1,7 @@
 //! Executor agent - performs task execution.
 
-use crate::roles::agent_role::{AgentRole, AgentId, CostProfile, AgentResult};
 use crate::core::task_graph::TaskNode;
+use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,7 +67,10 @@ impl AgentRole for ExecutorAgent {
     }
 
     fn can_handle(&self, task_type: &str) -> bool {
-        matches!(task_type, "execution" | "computation" | "transformation" | "io")
+        matches!(
+            task_type,
+            "execution" | "computation" | "transformation" | "io"
+        )
     }
 }
 
@@ -79,8 +82,7 @@ mod tests {
     #[test]
     fn executor_runs_task_with_input() {
         let executor = ExecutorAgent::new(ExecutorConfig::default());
-        let task = TaskNode::new("compute", "compute something")
-            .with_input("data");
+        let task = TaskNode::new("compute", "compute something").with_input("data");
 
         let result = executor.execute(&task);
         assert!(result.is_ok());

@@ -86,12 +86,16 @@ impl StateStore {
             ));
         }
 
-        let avg_cost = recent.iter()
+        let avg_cost = recent
+            .iter()
             .map(|o| o.metrics.total_cost_micros as f64)
-            .sum::<f64>() / recent.len() as f64;
-        let avg_fallback = recent.iter()
+            .sum::<f64>()
+            / recent.len() as f64;
+        let avg_fallback = recent
+            .iter()
             .map(|o| o.metrics.fallback_count as f64)
-            .sum::<f64>() / recent.len() as f64;
+            .sum::<f64>()
+            / recent.len() as f64;
 
         if avg_fallback > 1.0 {
             suggestions.push(format!(
@@ -138,7 +142,8 @@ impl StateStore {
 
     fn update_agent_performance(&mut self, outcome: &RunOutcome) {
         for trace in &outcome.metrics.decision_traces {
-            let entry = self.agent_performances
+            let entry = self
+                .agent_performances
                 .entry(trace.agent.clone())
                 .or_insert_with(|| AgentPerformance {
                     agent_id: trace.agent.clone(),

@@ -21,7 +21,7 @@ use sawyer_core::{EdgeIntelligenceLayer, EdgeRuntimeConfig};
 use sawyer_kernels::detect_cpu_features;
 use sawyer_llm::{ChatRequest, LocalAdapter, Registry, UnavailableAdapter};
 use sawyer_sim::{Agent, ScenarioRunner, SimEvent};
-use sawyer_telemetry::{TelemetryEvent, TelemetryCollector};
+use sawyer_telemetry::{TelemetryCollector, TelemetryEvent};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -177,10 +177,7 @@ impl BillingState {
         let tenant_usage = tenant_usage.unwrap();
 
         if tenant_usage.api_calls_this_period >= tenant.max_api_calls_per_minute as u64 {
-            return (
-                false,
-                Some("API call limit exceeded".to_string()),
-            );
+            return (false, Some("API call limit exceeded".to_string()));
         }
 
         (true, None)
@@ -330,21 +327,16 @@ impl ServerState {
         if self.security.audit_log_path.is_empty() {
             return;
         }
-        
+
         let tick = self.ticks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        
+
         let content = if self.security.redact_logs {
             redact_sensitive(payload)
         } else {
             payload.to_string()
         };
-        
-        let line = format!(
-            "tick={} event={} payload={}\n",
-            tick,
-            event,
-            content
-        );
+
+        let line = format!("tick={} event={} payload={}\n", tick, event, content);
 
         let mut audit_file = self.audit_file.lock().expect("audit file lock poisoned");
         if audit_file.is_none() {
@@ -362,8 +354,6 @@ impl ServerState {
         }
     }
 }
-
-
 
 fn redact_sensitive(input: &str) -> String {
     input
@@ -544,10 +534,8 @@ async fn chat(
 }
 
 fn extract_tenant_id_from_headers(state: &ServerState, headers: &HeaderMap) -> Option<String> {
-    let api_key = headers
-        .get("x-api-key")
-        .and_then(|h| h.to_str().ok())?;
-    
+    let api_key = headers.get("x-api-key").and_then(|h| h.to_str().ok())?;
+
     let tenant = state.billing.validate_api_key(api_key);
     tenant.map(|t| t.id)
 }

@@ -1,14 +1,14 @@
 pub mod agent_role;
-pub mod planner;
 pub mod executor;
-pub mod verifier;
 pub mod optimizer;
+pub mod planner;
+pub mod verifier;
 
-pub use agent_role::{AgentRole, AgentId, CostProfile, AgentResult};
-pub use planner::PlannerAgent;
+pub use agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
 pub use executor::ExecutorAgent;
-pub use verifier::VerifierAgent;
 pub use optimizer::OptimizerAgent;
+pub use planner::PlannerAgent;
+pub use verifier::VerifierAgent;
 
 #[cfg(test)]
 pub use agent_role::MockAgent;

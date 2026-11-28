@@ -1,7 +1,7 @@
 //! Planner agent - decomposes goals into task graphs.
 
-use crate::core::task_graph::{TaskGraph, TaskNode, TaskPriority, TaskId};
-use crate::roles::agent_role::{AgentRole, AgentId, CostProfile, AgentResult};
+use crate::core::task_graph::{TaskGraph, TaskId, TaskNode, TaskPriority};
+use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -87,7 +87,9 @@ impl AgentRole for PlannerAgent {
                 let input = task.input.as_deref().unwrap_or("");
                 Ok(format!("analysis complete: {}", input))
             }
-            "strategy" => Ok("strategy devised: sequential execution with parallel validation".to_string()),
+            "strategy" => {
+                Ok("strategy devised: sequential execution with parallel validation".to_string())
+            }
             "validate_plan" => Ok("plan validated: feasible within cost constraints".to_string()),
             "prepare_execution" => Ok("execution environment prepared".to_string()),
             _ => Ok(format!("planned: {}", task.label)),
@@ -103,7 +105,10 @@ impl AgentRole for PlannerAgent {
     }
 
     fn can_handle(&self, task_type: &str) -> bool {
-        matches!(task_type, "planning" | "analysis" | "strategy" | "decomposition")
+        matches!(
+            task_type,
+            "planning" | "analysis" | "strategy" | "decomposition"
+        )
     }
 }
 

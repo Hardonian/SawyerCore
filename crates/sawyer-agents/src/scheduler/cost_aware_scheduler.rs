@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use crate::core::task_graph::{TaskId, TaskNode, TaskPriority, TaskNodeState};
+use crate::core::task_graph::{TaskId, TaskNode, TaskNodeState, TaskPriority};
 use crate::roles::agent_role::CostProfile;
 use serde::{Deserialize, Serialize};
 
@@ -106,10 +106,7 @@ impl CostAwareScheduler {
             }
         }
 
-        scored.sort_by(|a, b| {
-            b.1.cmp(&a.1)
-                .then_with(|| a.2.cmp(&b.2))
-        });
+        scored.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.2.cmp(&b.2)));
 
         let mut decisions = Vec::new();
         for (task_id, priority_score, cost) in scored {
@@ -209,12 +206,11 @@ mod tests {
     fn scheduler_prioritizes_critical_tasks() {
         let mut scheduler = CostAwareScheduler::default();
 
-        let mut critical = TaskNode::new("critical", "critical task")
-            .with_priority(TaskPriority::Critical);
+        let mut critical =
+            TaskNode::new("critical", "critical task").with_priority(TaskPriority::Critical);
         critical.id = TaskId(1);
 
-        let mut low = TaskNode::new("low", "low priority task")
-            .with_priority(TaskPriority::Low);
+        let mut low = TaskNode::new("low", "low priority task").with_priority(TaskPriority::Low);
         low.id = TaskId(2);
 
         let mut nodes = HashMap::new();

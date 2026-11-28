@@ -94,7 +94,8 @@ impl FallbackChain {
     }
 
     pub fn add_to_cache(&mut self, task_label: &str, output: &str) {
-        self.cache.push((task_label.to_string(), output.to_string()));
+        self.cache
+            .push((task_label.to_string(), output.to_string()));
     }
 
     pub fn execute(&self, task: &TaskNode, original_error: &str) -> FallbackResult {
@@ -117,7 +118,10 @@ impl FallbackChain {
                 FallbackTier::Tier2AlternativeAgent => {
                     if let Some(alt) = Self::find_alternative_agent(task) {
                         return FallbackResult::Degraded(
-                            format!("fallback to alternative agent: {} (output may be suboptimal)", alt),
+                            format!(
+                                "fallback to alternative agent: {} (output may be suboptimal)",
+                                alt
+                            ),
                             config.tier.level(),
                         );
                     }
@@ -129,7 +133,8 @@ impl FallbackChain {
                     );
                 }
                 FallbackTier::Tier4CachedResult => {
-                    if let Some(cached) = self.cache.iter().find(|(label, _)| label == &task.label) {
+                    if let Some(cached) = self.cache.iter().find(|(label, _)| label == &task.label)
+                    {
                         return FallbackResult::Degraded(
                             format!("cached result: {} (may be stale)", cached.1),
                             config.tier.level(),
@@ -169,8 +174,7 @@ mod tests {
     #[test]
     fn fallback_chain_executes_tiers_in_order() {
         let chain = FallbackChain::new();
-        let task = TaskNode::new("test", "test task")
-            .with_agent("planner");
+        let task = TaskNode::new("test", "test task").with_agent("planner");
 
         let result = chain.execute(&task, "original error");
         match result {
@@ -182,8 +186,7 @@ mod tests {
     #[test]
     fn fallback_chain_degrades_gracefully() {
         let chain = FallbackChain::new();
-        let mut task = TaskNode::new("test", "test task")
-            .with_agent("planner");
+        let mut task = TaskNode::new("test", "test task").with_agent("planner");
         task.retry_count = 5;
 
         let result = chain.execute(&task, "original error");
@@ -197,8 +200,7 @@ mod tests {
     fn fallback_chain_uses_cache() {
         let mut chain = FallbackChain::new();
         chain.add_to_cache("cached_task", "cached output");
-        let mut task = TaskNode::new("cached_task", "cached task")
-            .with_agent("planner");
+        let mut task = TaskNode::new("cached_task", "cached task").with_agent("planner");
         task.retry_count = 5;
 
         let result = chain.execute(&task, "original error");

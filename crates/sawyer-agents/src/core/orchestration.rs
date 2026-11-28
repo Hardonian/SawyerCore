@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use crate::core::task_graph::{TaskGraph, TaskId, TaskNode, TaskNodeState};
 use crate::fallback::{FallbackChain, FallbackResult};
-use crate::memory::{StateStore, RunOutcome};
+use crate::memory::{RunOutcome, StateStore};
 use crate::roles::AgentRole;
 use crate::scheduler::CostAwareScheduler;
 
@@ -102,7 +102,11 @@ impl Orchestrator {
         self.fallback = fallback;
     }
 
-    pub fn execute(&mut self, mut graph: TaskGraph, run_id: &str) -> Result<RunMetrics, OrchestratorError> {
+    pub fn execute(
+        &mut self,
+        mut graph: TaskGraph,
+        run_id: &str,
+    ) -> Result<RunMetrics, OrchestratorError> {
         let start = Instant::now();
         let mut completed = HashSet::new();
         let mut running: HashMap<TaskId, Instant> = HashMap::new();
@@ -161,7 +165,10 @@ impl Orchestrator {
                 }
 
                 if let Some(node) = graph.get_node(&task_id) {
-                    let agent_id = node.assigned_agent.clone().unwrap_or_else(|| "unassigned".to_string());
+                    let agent_id = node
+                        .assigned_agent
+                        .clone()
+                        .unwrap_or_else(|| "unassigned".to_string());
                     if let Some(agent) = self.agents.get(&agent_id) {
                         let result = agent.execute(&node);
                         match result {
@@ -174,7 +181,8 @@ impl Orchestrator {
                                 }
                             }
                             Err(err) => {
-                                let fallback_result = self.fallback.execute(&node, &err.to_string());
+                                let fallback_result =
+                                    self.fallback.execute(&node, &err.to_string());
                                 match fallback_result {
                                     FallbackResult::Success(output, tier) => {
                                         fallback_count += 1;
@@ -253,17 +261,27 @@ impl Orchestrator {
         Ok(metrics)
     }
 
-    fn check_for_deadlock(&self, graph: &TaskGraph, running: &HashMap<TaskId, Instant>, elapsed: Duration) -> Result<(), OrchestratorError> {
+    fn check_for_deadlock(
+        &self,
+        graph: &TaskGraph,
+        running: &HashMap<TaskId, Instant>,
+        elapsed: Duration,
+    ) -> Result<(), OrchestratorError> {
         if elapsed > self.config.deadlock_check_interval {
-            let pending_count = graph.nodes.values().filter(|n| n.state == TaskNodeState::Pending).count();
+            let pending_count = graph
+                .nodes
+                .values()
+                .filter(|n| n.state == TaskNodeState::Pending)
+                .count();
             let ready_count = graph.ready_tasks(&HashSet::new()).len();
 
             if pending_count > 0 && ready_count == 0 && !graph.all_completed() {
                 let running_count = running.len();
                 if running_count == 0 {
-                    return Err(OrchestratorError::Deadlock(
-                        format!("{} pending tasks with no runnable nodes and no active tasks", pending_count)
-                    ));
+                    return Err(OrchestratorError::Deadlock(format!(
+                        "{} pending tasks with no runnable nodes and no active tasks",
+                        pending_count
+                    )));
                 }
             }
         }

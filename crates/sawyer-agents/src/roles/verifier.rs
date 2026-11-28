@@ -1,7 +1,7 @@
 //! Verifier agent - validates outputs and ensures correctness.
 
-use crate::roles::agent_role::{AgentRole, AgentId, CostProfile, AgentResult};
 use crate::core::task_graph::TaskNode;
+use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,13 +20,11 @@ pub struct VerifierConfig {
 impl Default for VerifierConfig {
     fn default() -> Self {
         Self {
-            rules: vec![
-                VerificationRule {
-                    name: "non_empty".to_string(),
-                    pattern: ".+".to_string(),
-                    required: true,
-                },
-            ],
+            rules: vec![VerificationRule {
+                name: "non_empty".to_string(),
+                pattern: ".+".to_string(),
+                required: true,
+            }],
             strict_mode: false,
         }
     }
@@ -92,7 +90,10 @@ impl AgentRole for VerifierAgent {
         if result.passed {
             Ok(format!("verified: {} (all checks passed)", task.label))
         } else {
-            Err(format!("verification failed: {}", result.failures.join("; ")))
+            Err(format!(
+                "verification failed: {}",
+                result.failures.join("; ")
+            ))
         }
     }
 
@@ -105,7 +106,10 @@ impl AgentRole for VerifierAgent {
     }
 
     fn can_handle(&self, task_type: &str) -> bool {
-        matches!(task_type, "verification" | "validation" | "testing" | "quality")
+        matches!(
+            task_type,
+            "verification" | "validation" | "testing" | "quality"
+        )
     }
 }
 

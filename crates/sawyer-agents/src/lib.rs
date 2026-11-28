@@ -16,5 +16,5 @@ pub mod scheduler;
 pub use core::Orchestrator;
 pub use fallback::FallbackChain;
 pub use memory::StateStore;
-pub use roles::{AgentId, AgentRole, PlannerAgent, ExecutorAgent, VerifierAgent, OptimizerAgent};
+pub use roles::{AgentId, AgentRole, ExecutorAgent, OptimizerAgent, PlannerAgent, VerifierAgent};
 pub use scheduler::CostAwareScheduler;

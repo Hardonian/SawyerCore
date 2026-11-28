@@ -215,7 +215,10 @@ impl TaskGraph {
         }
 
         if self.would_create_cycle(from, to) {
-            return Err(format!("adding dependency {} -> {} would create cycle", from, to));
+            return Err(format!(
+                "adding dependency {} -> {} would create cycle",
+                from, to
+            ));
         }
 
         if let Some(node) = self.nodes.get_mut(&from) {
@@ -265,9 +268,7 @@ impl TaskGraph {
     pub fn ready_tasks(&self, completed: &HashSet<TaskId>) -> Vec<TaskId> {
         self.nodes
             .values()
-            .filter(|node| {
-                node.state == TaskNodeState::Pending && node.is_ready(completed)
-            })
+            .filter(|node| node.state == TaskNodeState::Pending && node.is_ready(completed))
             .map(|node| node.id)
             .collect()
     }
@@ -281,13 +282,15 @@ impl TaskGraph {
     }
 
     pub fn all_completed(&self) -> bool {
-        self.nodes.values().all(|n| {
-            n.state == TaskNodeState::Completed || n.state == TaskNodeState::Skipped
-        })
+        self.nodes
+            .values()
+            .all(|n| n.state == TaskNodeState::Completed || n.state == TaskNodeState::Skipped)
     }
 
     pub fn has_failed(&self) -> bool {
-        self.nodes.values().any(|n| n.state == TaskNodeState::Failed)
+        self.nodes
+            .values()
+            .any(|n| n.state == TaskNodeState::Failed)
     }
 
     pub fn completion_stats(&self) -> GraphStats {

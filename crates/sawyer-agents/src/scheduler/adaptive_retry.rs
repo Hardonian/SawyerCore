@@ -6,9 +6,18 @@ use std::time::Duration;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum RetryStrategy {
     Immediate,
-    Linear { delay_ms: u64 },
-    Exponential { base_ms: u64, max_ms: u64 },
-    Adaptive { min_ms: u64, max_ms: u64, multiplier: f64 },
+    Linear {
+        delay_ms: u64,
+    },
+    Exponential {
+        base_ms: u64,
+        max_ms: u64,
+    },
+    Adaptive {
+        min_ms: u64,
+        max_ms: u64,
+        multiplier: f64,
+    },
 }
 
 impl Default for RetryStrategy {
@@ -29,7 +38,11 @@ impl RetryStrategy {
                 let delay = (*base_ms as u64) * 2u64.pow(attempt - 1);
                 Duration::from_millis(delay.min(*max_ms))
             }
-            RetryStrategy::Adaptive { min_ms, max_ms, multiplier } => {
+            RetryStrategy::Adaptive {
+                min_ms,
+                max_ms,
+                multiplier,
+            } => {
                 let base = (*min_ms as f64) * multiplier.powi(attempt as i32);
                 let adjusted = base * (1.0 + error_rate);
                 Duration::from_millis(adjusted.clamp(*min_ms as f64, *max_ms as f64) as u64)
@@ -90,7 +103,8 @@ impl AdaptiveRetryStrategy {
     }
 
     pub fn next_delay(&self, attempt: u32) -> Duration {
-        self.strategy.delay_for_attempt(attempt.max(1), self.historical_error_rate)
+        self.strategy
+            .delay_for_attempt(attempt.max(1), self.historical_error_rate)
     }
 
     pub fn max_attempts(&self) -> u32 {

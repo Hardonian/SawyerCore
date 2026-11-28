@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use crate::memory::{StateStore, RunOutcome};
-use crate::roles::agent_role::{AgentRole, AgentId, CostProfile, AgentResult};
 use crate::core::task_graph::TaskNode;
+use crate::memory::{RunOutcome, StateStore};
+use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -52,7 +52,10 @@ impl OptimizerAgent {
         if outcomes.len() < self.config.min_runs_for_analysis {
             return vec![OptimizationSuggestion {
                 target: "system".to_string(),
-                action: format!("need at least {} runs before optimization analysis", self.config.min_runs_for_analysis),
+                action: format!(
+                    "need at least {} runs before optimization analysis",
+                    self.config.min_runs_for_analysis
+                ),
                 expected_improvement: "N/A".to_string(),
                 confidence: 0.0,
             }];
@@ -60,26 +63,32 @@ impl OptimizerAgent {
 
         let mut suggestions = Vec::new();
 
-        let avg_cost = outcomes.iter()
+        let avg_cost = outcomes
+            .iter()
             .map(|o| o.metrics.total_cost_micros as f64)
-            .sum::<f64>() / outcomes.len() as f64;
+            .sum::<f64>()
+            / outcomes.len() as f64;
 
-        let avg_fallbacks = outcomes.iter()
+        let avg_fallbacks = outcomes
+            .iter()
             .map(|o| o.metrics.fallback_count as f64)
-            .sum::<f64>() / outcomes.len() as f64;
+            .sum::<f64>()
+            / outcomes.len() as f64;
 
-        let avg_retries = outcomes.iter()
+        let avg_retries = outcomes
+            .iter()
             .map(|o| o.metrics.retry_count as f64)
-            .sum::<f64>() / outcomes.len() as f64;
+            .sum::<f64>()
+            / outcomes.len() as f64;
 
-        let failure_rate = outcomes.iter()
-            .filter(|o| !o.success)
-            .count() as f64 / outcomes.len() as f64;
+        let failure_rate =
+            outcomes.iter().filter(|o| !o.success).count() as f64 / outcomes.len() as f64;
 
         if avg_fallbacks > 1.0 {
             suggestions.push(OptimizationSuggestion {
                 target: "fallback_chain".to_string(),
-                action: "reduce fallback triggers by improving primary agent reliability".to_string(),
+                action: "reduce fallback triggers by improving primary agent reliability"
+                    .to_string(),
                 expected_improvement: format!("{:.0}% fewer fallbacks", avg_fallbacks * 100.0),
                 confidence: 0.8,
             });
@@ -98,7 +107,10 @@ impl OptimizerAgent {
             suggestions.push(OptimizationSuggestion {
                 target: "task_graph".to_string(),
                 action: "add redundant paths for high-failure tasks".to_string(),
-                expected_improvement: format!("reduce failure rate from {:.0}% to target", failure_rate * 100.0),
+                expected_improvement: format!(
+                    "reduce failure rate from {:.0}% to target",
+                    failure_rate * 100.0
+                ),
                 confidence: 0.6,
             });
         }
@@ -131,12 +143,21 @@ impl AgentRole for OptimizerAgent {
 
     fn execute(&self, task: &TaskNode) -> AgentResult {
         let suggestions = self.analyze();
-        let summary = suggestions.iter()
-            .map(|s| format!("- {} -> {}: {} (confidence: {:.2})", s.target, s.action, s.expected_improvement, s.confidence))
+        let summary = suggestions
+            .iter()
+            .map(|s| {
+                format!(
+                    "- {} -> {}: {} (confidence: {:.2})",
+                    s.target, s.action, s.expected_improvement, s.confidence
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n");
 
-        Ok(format!("optimization analysis for {}:\n{}", task.label, summary))
+        Ok(format!(
+            "optimization analysis for {}:\n{}",
+            task.label, summary
+        ))
     }
 
     fn cost_profile(&self) -> CostProfile {
@@ -148,16 +169,19 @@ impl AgentRole for OptimizerAgent {
     }
 
     fn can_handle(&self, task_type: &str) -> bool {
-        matches!(task_type, "optimization" | "analysis" | "feedback" | "improvement")
+        matches!(
+            task_type,
+            "optimization" | "analysis" | "feedback" | "improvement"
+        )
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::orchestration::RunMetrics;
     use crate::core::task_graph::TaskNode;
     use crate::memory::RunOutcome;
-    use crate::core::orchestration::RunMetrics;
 
     fn make_outcome(run_id: &str, success: bool, fallback_count: u32) -> RunOutcome {
         use crate::core::task_graph::GraphStats;
