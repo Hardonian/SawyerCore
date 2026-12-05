@@ -1,7 +1,7 @@
 //! Cost-aware priority scheduler for multi-agent task execution.
 
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::SystemTime;
 
 use crate::core::task_graph::{TaskId, TaskNode, TaskNodeState, TaskPriority};
 use crate::roles::agent_role::CostProfile;
@@ -51,7 +51,7 @@ pub struct SchedulingDecision {
     pub priority_score: u32,
     pub estimated_cost_micros: u64,
     pub agent_id: String,
-    pub deadline: Option<Instant>,
+    pub deadline: Option<SystemTime>,
     pub reasoning: String,
 }
 
@@ -129,8 +129,8 @@ impl CostAwareScheduler {
                         priority_score, cost, agent
                     ),
                 };
-                decisions.push(decision);
                 self.scheduling_log.push(decision.clone());
+                decisions.push(decision);
             }
         }
 

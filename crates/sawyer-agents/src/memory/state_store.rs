@@ -43,6 +43,7 @@ impl StateStore {
     }
 
     pub fn record_outcome(&mut self, outcome: RunOutcome) {
+        self.update_agent_performance(&outcome);
         self.run_outcomes.push_back(outcome);
         while self.run_outcomes.len() > self.max_history {
             self.run_outcomes.pop_front();
@@ -51,8 +52,6 @@ impl StateStore {
         for trace in &self.run_outcomes.back().unwrap().metrics.decision_traces {
             self.decision_traces.push(trace.clone());
         }
-
-        self.update_agent_performance(&outcome);
     }
 
     pub fn outcomes(&self) -> Vec<RunOutcome> {

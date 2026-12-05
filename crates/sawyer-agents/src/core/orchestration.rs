@@ -35,7 +35,7 @@ pub struct DecisionTrace {
     pub agent: String,
     pub action: String,
     pub reasoning: String,
-    cost_micros: u64,
+    pub(crate) cost_micros: u64,
     fallback_tier: u32,
 }
 
@@ -120,7 +120,12 @@ impl Orchestrator {
                 return Err(OrchestratorError::Timeout(self.config.timeout));
             }
 
-            if graph.all_completed() {
+            if graph.nodes.values().all(|node| {
+                matches!(
+                    node.state,
+                    TaskNodeState::Completed | TaskNodeState::Failed | TaskNodeState::Skipped
+                )
+            }) {
                 break;
             }
 
@@ -139,7 +144,7 @@ impl Orchestrator {
             }
 
             let to_process: Vec<TaskId> = running.keys().cloned().collect();
-            for task_id in to_process {
+            for task_id in to_process.iter().copied() {
                 if let Some(start_time) = running.get(&task_id) {
                     if start_time.elapsed() > Duration::from_secs(60) {
                         if let Some(node) = graph.get_node_mut(&task_id) {
@@ -159,7 +164,7 @@ impl Orchestrator {
                 }
             }
 
-            for task_id in to_process {
+            for task_id in to_process.iter().copied() {
                 if !running.contains_key(&task_id) {
                     continue;
                 }

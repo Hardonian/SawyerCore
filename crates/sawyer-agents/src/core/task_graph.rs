@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
@@ -75,9 +75,10 @@ pub struct TaskNode {
     pub input: Option<String>,
     pub output: Option<String>,
     pub error: Option<String>,
-    pub created_at: Instant,
-    pub started_at: Option<Instant>,
-    pub completed_at: Option<Instant>,
+    // Persist wall-clock metadata; execution timeouts use Instant in the orchestrator.
+    pub created_at: SystemTime,
+    pub started_at: Option<SystemTime>,
+    pub completed_at: Option<SystemTime>,
     pub tags: Vec<String>,
 }
 
@@ -98,7 +99,7 @@ impl TaskNode {
             input: None,
             output: None,
             error: None,
-            created_at: Instant::now(),
+            created_at: SystemTime::now(),
             started_at: None,
             completed_at: None,
             tags: Vec::new(),
@@ -149,24 +150,24 @@ impl TaskNode {
 
     pub fn mark_running(&mut self) {
         self.state = TaskNodeState::Running;
-        self.started_at = Some(Instant::now());
+        self.started_at = Some(SystemTime::now());
     }
 
     pub fn mark_completed(&mut self, output: &str) {
         self.state = TaskNodeState::Completed;
         self.output = Some(output.to_string());
-        self.completed_at = Some(Instant::now());
+        self.completed_at = Some(SystemTime::now());
     }
 
     pub fn mark_failed(&mut self, error: &str) {
         self.state = TaskNodeState::Failed;
         self.error = Some(error.to_string());
-        self.completed_at = Some(Instant::now());
+        self.completed_at = Some(SystemTime::now());
     }
 
     pub fn mark_skipped(&mut self) {
         self.state = TaskNodeState::Skipped;
-        self.completed_at = Some(Instant::now());
+        self.completed_at = Some(SystemTime::now());
     }
 
     pub fn retry(&mut self) {
@@ -257,7 +258,7 @@ impl TaskGraph {
             visited.insert(current);
 
             if let Some(node) = self.nodes.get(&current) {
-                for &dep in &node.dependencies {
+                for &dep in &node.dependents {
                     queue.push_back(dep);
                 }
             }
@@ -372,6 +373,18 @@ pub struct GraphStats {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn task_timestamps_round_trip() {
+        let mut node = super::TaskNode::new("persist", "timestamp regression");
+        node.mark_running();
+        node.mark_completed("done");
+        let encoded = serde_json::to_string(&node).unwrap();
+        let decoded: super::TaskNode = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded.created_at, node.created_at);
+        assert_eq!(decoded.started_at, node.started_at);
+        assert_eq!(decoded.completed_at, node.completed_at);
+    }
+
     use super::*;
 
     #[test]
