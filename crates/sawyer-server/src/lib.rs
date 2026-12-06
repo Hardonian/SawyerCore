@@ -21,7 +21,6 @@ use sawyer_core::{EdgeIntelligenceLayer, EdgeRuntimeConfig};
 use sawyer_kernels::detect_cpu_features;
 use sawyer_llm::{ChatRequest, LocalAdapter, Registry, UnavailableAdapter};
 use sawyer_sim::{Agent, ScenarioRunner, SimEvent};
-use sawyer_telemetry::{TelemetryCollector, TelemetryEvent};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -109,7 +108,7 @@ pub struct BillingState {
     pub config: BillingConfig,
     pub tenants: Arc<Mutex<HashMap<String, TenantConfig>>>,
     pub usage: Arc<Mutex<HashMap<String, TenantUsage>>>,
-    pub telemetry: Arc<Mutex<TelemetryCollector>>,
+    pub ticks: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Default for BillingState {
@@ -118,7 +117,7 @@ impl Default for BillingState {
             config: BillingConfig::default(),
             tenants: Arc::new(Mutex::new(HashMap::new())),
             usage: Arc::new(Mutex::new(HashMap::new())),
-            telemetry: Arc::new(Mutex::new(TelemetryCollector::new())),
+            ticks: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         }
     }
 }
@@ -150,6 +149,7 @@ impl BillingState {
             .entry(tenant_id.to_string())
             .or_insert_with(|| TenantUsage::new(tenant_id, tick));
         entry.record_task(self.config.default_rate_per_task);
+        entry.record_api_call();
     }
 
     pub fn record_compute_usage(&self, tenant_id: &str, duration_ms: u128) {
@@ -371,7 +371,8 @@ pub fn router(state: ServerState) -> Router {
         .route("/explain/last", get(explain_last))
         .route("/v1/chat/completions", post(chat))
         .route("/sim/run", post(sim_run))
-        .route("/explain/last", get(explain_last))
+        .route("/billing/usage/{tenant_id}", get(billing_usage))
+        .route("/billing/register_tenant", post(billing_register_tenant))
         .layer(DefaultBodyLimit::max(max))
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -512,7 +513,9 @@ async fn chat(
         }
     }
 
-    let tenant_id = extract_tenant_id_from_headers(&state, &headers);
+    if let Some(tenant_id) = extract_tenant_id_from_headers(&state, &headers) {
+        state.billing.record_task_usage(&tenant_id);
+    }
 
     let req_for_log = serde_json::to_string(&request).unwrap_or_else(|_| "{}".to_string());
     state.log_audit("chat_request", &req_for_log);

@@ -35,7 +35,7 @@ impl RetryStrategy {
             RetryStrategy::Immediate => Duration::ZERO,
             RetryStrategy::Linear { delay_ms } => Duration::from_millis(*delay_ms * attempt as u64),
             RetryStrategy::Exponential { base_ms, max_ms } => {
-                let delay = (*base_ms as u64) * 2u64.pow(attempt - 1);
+                let delay = (*base_ms) * 2u64.pow(attempt - 1);
                 Duration::from_millis(delay.min(*max_ms))
             }
             RetryStrategy::Adaptive {

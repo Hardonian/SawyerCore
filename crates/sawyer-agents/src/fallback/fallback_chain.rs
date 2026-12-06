@@ -52,6 +52,12 @@ pub struct FallbackChain {
     cache: Vec<(String, String)>,
 }
 
+impl Default for FallbackChain {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FallbackChain {
     pub fn new() -> Self {
         Self {
@@ -101,20 +107,39 @@ impl FallbackChain {
     pub fn execute(&self, task: &TaskNode, original_error: &str) -> FallbackResult {
         let _ = original_error;
 
+        if let Some(retry_cfg) = self
+            .tiers
+            .iter()
+            .find(|c| c.enabled && c.tier == FallbackTier::Tier1LocalRetry)
+        {
+            if task.retry_count < retry_cfg.max_attempts {
+                return FallbackResult::Success(
+                    format!("retry attempt {} for {}", task.retry_count + 1, task.label),
+                    retry_cfg.tier.level(),
+                );
+            }
+        }
+
+        if let Some(cache_cfg) = self
+            .tiers
+            .iter()
+            .find(|c| c.enabled && c.tier == FallbackTier::Tier4CachedResult)
+        {
+            if let Some(cached) = self.cache.iter().find(|(label, _)| label == &task.label) {
+                return FallbackResult::Degraded(
+                    format!("cached result: {} (may be stale)", cached.1),
+                    cache_cfg.tier.level(),
+                );
+            }
+        }
+
         for config in &self.tiers {
             if !config.enabled {
                 continue;
             }
 
             match config.tier {
-                FallbackTier::Tier1LocalRetry => {
-                    if task.retry_count < config.max_attempts {
-                        return FallbackResult::Success(
-                            format!("retry attempt {} for {}", task.retry_count + 1, task.label),
-                            config.tier.level(),
-                        );
-                    }
-                }
+                FallbackTier::Tier1LocalRetry | FallbackTier::Tier4CachedResult => {}
                 FallbackTier::Tier2AlternativeAgent => {
                     if let Some(alt) = Self::find_alternative_agent(task) {
                         return FallbackResult::Degraded(
@@ -131,15 +156,6 @@ impl FallbackChain {
                         format!("simplified output for task: {} (degraded mode)", task.label),
                         config.tier.level(),
                     );
-                }
-                FallbackTier::Tier4CachedResult => {
-                    if let Some(cached) = self.cache.iter().find(|(label, _)| label == &task.label)
-                    {
-                        return FallbackResult::Degraded(
-                            format!("cached result: {} (may be stale)", cached.1),
-                            config.tier.level(),
-                        );
-                    }
                 }
                 FallbackTier::Tier5StaticFallback => {
                     return FallbackResult::Degraded(

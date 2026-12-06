@@ -1,7 +1,7 @@
 //! Verifier agent - validates outputs and ensures correctness.
 
 use crate::core::task_graph::TaskNode;
-use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
+use crate::roles::agent_role::{AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

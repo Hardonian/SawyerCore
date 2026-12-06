@@ -1,7 +1,5 @@
 //! Agent role trait and common types.
 
-use std::collections::HashMap;
-
 use crate::core::task_graph::TaskNode;
 use serde::{Deserialize, Serialize};
 

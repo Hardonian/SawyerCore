@@ -186,6 +186,12 @@ pub struct TaskGraph {
     pub root_id: Option<TaskId>,
 }
 
+impl Default for TaskGraph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TaskGraph {
     pub fn new() -> Self {
         Self {
@@ -311,7 +317,7 @@ impl TaskGraph {
                 TaskNodeState::Scheduled => pending += 1,
                 TaskNodeState::Skipped => skipped += 1,
             }
-            if let Some(_) = node.completed_at {
+            if node.completed_at.is_some() {
                 total_cost += node.estimated_cost_micros;
             }
         }

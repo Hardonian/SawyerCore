@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::time::SystemTime;
 
-use crate::core::task_graph::{TaskId, TaskNode, TaskNodeState, TaskPriority};
+use crate::core::task_graph::{TaskId, TaskNode};
 use crate::roles::agent_role::CostProfile;
 use serde::{Deserialize, Serialize};
 
@@ -141,7 +141,7 @@ impl CostAwareScheduler {
         let mut score = node.priority.as_u8() as u32 * 100;
 
         if node.retry_count > 0 {
-            score += node.retry_count as u32 * 50;
+            score += node.retry_count * 50;
         }
 
         if node.dependencies.is_empty() {
@@ -185,6 +185,7 @@ impl CostAwareScheduler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::task_graph::TaskPriority;
 
     #[test]
     fn budget_tracks_spending() {

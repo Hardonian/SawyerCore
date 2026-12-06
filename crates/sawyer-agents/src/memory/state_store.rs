@@ -32,6 +32,12 @@ pub struct StateStore {
     max_history: usize,
 }
 
+impl Default for StateStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl StateStore {
     pub fn new() -> Self {
         Self {
@@ -85,7 +91,7 @@ impl StateStore {
             ));
         }
 
-        let avg_cost = recent
+        let _avg_cost = recent
             .iter()
             .map(|o| o.metrics.total_cost_micros as f64)
             .sum::<f64>()

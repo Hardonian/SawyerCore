@@ -1,9 +1,9 @@
 //! Orchestrator for multi-agent task graph execution.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use crate::core::task_graph::{TaskGraph, TaskId, TaskNode, TaskNodeState};
+use crate::core::task_graph::{TaskGraph, TaskId, TaskNodeState};
 use crate::fallback::{FallbackChain, FallbackResult};
 use crate::memory::{RunOutcome, StateStore};
 use crate::roles::AgentRole;
@@ -175,7 +175,7 @@ impl Orchestrator {
                         .clone()
                         .unwrap_or_else(|| "unassigned".to_string());
                     if let Some(agent) = self.agents.get(&agent_id) {
-                        let result = agent.execute(&node);
+                        let result = agent.execute(node);
                         match result {
                             Ok(output) => {
                                 if let Some(task_node) = graph.get_node_mut(&task_id) {
@@ -186,8 +186,7 @@ impl Orchestrator {
                                 }
                             }
                             Err(err) => {
-                                let fallback_result =
-                                    self.fallback.execute(&node, &err.to_string());
+                                let fallback_result = self.fallback.execute(node, &err.to_string());
                                 match fallback_result {
                                     FallbackResult::Success(output, tier) => {
                                         fallback_count += 1;
@@ -225,13 +224,11 @@ impl Orchestrator {
                                 }
                             }
                         }
-                    } else {
-                        if let Some(task_node) = graph.get_node_mut(&task_id) {
-                            task_node.mark_failed(&format!("agent '{}' not found", agent_id));
-                            completed.insert(task_id);
-                            running.remove(&task_id);
-                            error!(run_id = %run_id, task = %task_id, agent = %agent_id, "agent not registered");
-                        }
+                    } else if let Some(task_node) = graph.get_node_mut(&task_id) {
+                        task_node.mark_failed(&format!("agent '{}' not found", agent_id));
+                        completed.insert(task_id);
+                        running.remove(&task_id);
+                        error!(run_id = %run_id, task = %task_id, agent = %agent_id, "agent not registered");
                     }
                 }
             }
@@ -330,6 +327,7 @@ impl Orchestrator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::task_graph::TaskNode;
     use crate::roles::MockAgent;
 
     #[test]

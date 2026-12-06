@@ -1,10 +1,8 @@
 //! Optimizer agent - analyzes performance metrics and suggests improvements.
 
-use std::collections::HashMap;
-
 use crate::core::task_graph::TaskNode;
 use crate::memory::{RunOutcome, StateStore};
-use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
+use crate::roles::agent_role::{AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,7 +61,7 @@ impl OptimizerAgent {
 
         let mut suggestions = Vec::new();
 
-        let avg_cost = outcomes
+        let _avg_cost = outcomes
             .iter()
             .map(|o| o.metrics.total_cost_micros as f64)
             .sum::<f64>()
@@ -180,7 +178,6 @@ impl AgentRole for OptimizerAgent {
 mod tests {
     use super::*;
     use crate::core::orchestration::RunMetrics;
-    use crate::core::task_graph::TaskNode;
     use crate::memory::RunOutcome;
 
     fn make_outcome(run_id: &str, success: bool, fallback_count: u32) -> RunOutcome {

@@ -1,7 +1,7 @@
 //! Planner agent - decomposes goals into task graphs.
 
-use crate::core::task_graph::{TaskGraph, TaskId, TaskNode, TaskPriority};
-use crate::roles::agent_role::{AgentId, AgentResult, AgentRole, CostProfile};
+use crate::core::task_graph::{TaskGraph, TaskNode, TaskPriority};
+use crate::roles::agent_role::{AgentResult, AgentRole, CostProfile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
