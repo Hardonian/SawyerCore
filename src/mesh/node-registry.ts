@@ -11,7 +11,7 @@ export const NodeSchema = z.object({
   publicKey: z.string(),
   lastSeen: z.number().optional(),
   status: NodeStatusSchema,
-  metadata: z.record(z.any()).default({}),
+  metadata: z.record(z.string(), z.any()).default({}),
 });
 
 export type Node = z.infer<typeof NodeSchema>;

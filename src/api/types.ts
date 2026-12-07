@@ -39,7 +39,7 @@ export const TaskInputSchema = z.object({
   type: z.enum(['chat', 'completion', 'embedding', 'classification', 'summarization']),
   input: z.string(),
   model: z.string().optional(),
-  parameters: z.record(z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
   privacy: z.enum(['public', 'private', 'sensitive']).optional()
 });
 
@@ -67,7 +67,7 @@ export const AgentConfigSchema = z.object({
   description: z.string().optional(),
   steps: z.array(z.object({
     type: z.string(),
-    config: z.record(z.unknown())
+    config: z.record(z.string(), z.unknown())
   })),
   triggers: z.array(z.enum(['manual', 'schedule', 'webhook'])),
   enabled: z.boolean()
@@ -115,7 +115,7 @@ export const TenantSchema = z.object({
     maxApiCallsPerMinute: z.number(),
     maxAgents: z.number()
   }),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 });
 
 export type Tenant = z.infer<typeof TenantSchema>;
