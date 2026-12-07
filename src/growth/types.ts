@@ -29,7 +29,7 @@ export const ABTestSchema = z.object({
   })),
   winner: z.string().optional(),
   active: z.boolean(),
-  results: z.record(z.object({
+  results: z.record(z.string(), z.object({
     views: z.number(),
     conversions: z.number(),
     conversionRate: z.number()

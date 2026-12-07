@@ -19,7 +19,7 @@ export const UsageRecordSchema = z.object({
   unit: z.string(),
   timestamp: z.date(),
   runId: z.string().optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 });
 
 export type UsageRecord = z.infer<typeof UsageRecordSchema>;

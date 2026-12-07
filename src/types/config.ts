@@ -23,7 +23,7 @@ export const ProviderConfigSchema = z.object({
   retries: z.number(),
   enabled: z.boolean(),
   model: z.string(),
-  modelAliases: z.record(z.string()).optional(),
+  modelAliases: z.record(z.string(), z.string()).optional(),
   apiKeyEnv: z.string().optional()
 });
 
@@ -39,7 +39,7 @@ export const GovernancePolicySchema = z.object({
   maxRequestBytes: z.number(),
   fallbackAllowed: z.boolean(),
   dataRetention: z.enum(['none', 'transient', 'standard']),
-  tenantPermissions: z.record(z.object({
+  tenantPermissions: z.record(z.string(), z.object({
     cloudAllowed: z.boolean(),
     privateDataCloudAllowed: z.boolean()
   }))
